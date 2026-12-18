@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Cropping, Segmentation and Manual Correction</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Cropping, Segmentation and Manual
+Correction</h1>
+
+
+
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(LeafInjuryR)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="fu">system.file</span>(<span class="st">&quot;extdata&quot;</span>, <span class="st">&quot;leaf_example_02.jpg&quot;</span>, <span class="at">package =</span> <span class="st">&quot;LeafInjuryR&quot;</span>)</span></code></pre></div>
+<div id="cropping" class="section level2">
+<h2>Cropping</h2>
+<p><code>crop_leaf()</code> never resamples: pixels keep their original
+resolution.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>img <span class="ot">&lt;-</span> <span class="fu">crop_leaf</span>(f, <span class="at">mode =</span> <span class="st">&quot;auto&quot;</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">attr</span>(img, <span class="st">&quot;crop_info&quot;</span>)<span class="sc">$</span>bbox</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt; x_min x_max y_min y_max </span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co">#&gt;   193   918    53   650</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>img_m <span class="ot">&lt;-</span> <span class="fu">crop_leaf</span>(f, <span class="at">mode =</span> <span class="st">&quot;manual&quot;</span>, <span class="at">x =</span> <span class="fu">c</span>(<span class="dv">200</span>, <span class="dv">900</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">60</span>, <span class="dv">650</span>))</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="fu">dim</span>(img_m)</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt; [1] 701 591   3</span></span></code></pre></div>
+</div>
+<div id="two-separate-problems" class="section level2">
+<h2>Two separate problems</h2>
+<ol style="list-style-type: decimal">
+<li><strong>Leaf segmentation</strong> - which pixels are leaf, healthy
+or not. Necrotic margins must be included, otherwise injury is
+underestimated.</li>
+<li><strong>Tissue classification</strong> - which <em>leaf</em> pixels
+look healthy or injured, computed only inside the leaf mask.</li>
+</ol>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>seg <span class="ot">&lt;-</span> <span class="fu">segment_leaf</span>(img, <span class="at">multiclass =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>seg</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt; &lt;leaf_segmentation&gt; auto | method: auto | tissue: lab | multiclass </span></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt;   leaf pixels: 265285 | healthy: 64.75% | injured: 35.25%</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="fu">plot</span>(seg)</span></code></pre></div>
+<p><img src="data:image/png;base64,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" /><!-- --></p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>seg<span class="sc">$</span>details<span class="sc">$</span>segmentation<span class="sc">$</span>strategy</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot;auto:chroma+darkness&quot;</span></span></code></pre></div>
+<p>The default leaf segmentation combines CIELAB chroma (green and
+yellow tissue) with darkness (dark necrosis). Excess-green indices
+exclude brown necrosis and are offered only for comparison.</p>
+<p>The default tissue rule (<code>&quot;lab&quot;</code>) uses fixed thresholds,
+identical for all images, which is preferable when comparing treatments.
+<code>&quot;relative&quot;</code> measures the distance to the leaf’s own dominant
+colour and is intended for naturally pigmented or senescent leaves,
+where the absence of green is not a valid injury criterion.</p>
+</div>
+<div id="manual-correction" class="section level2">
+<h2>Manual correction</h2>
+<p>Corrections are rows of a data frame (brush strokes or rectangles).
+They are applied in order, stored in the result and therefore
+reproducible.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>fix <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">action =</span> <span class="fu">c</span>(<span class="st">&quot;healthy&quot;</span>, <span class="st">&quot;remove_leaf&quot;</span>),</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>                  <span class="at">shape =</span> <span class="fu">c</span>(<span class="st">&quot;rect&quot;</span>, <span class="st">&quot;circle&quot;</span>),</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>                  <span class="at">xmin =</span> <span class="fu">c</span>(<span class="dv">40</span>, <span class="cn">NA</span>), <span class="at">xmax =</span> <span class="fu">c</span>(<span class="dv">140</span>, <span class="cn">NA</span>), <span class="at">ymin =</span> <span class="fu">c</span>(<span class="dv">220</span>, <span class="cn">NA</span>), <span class="at">ymax =</span> <span class="fu">c</span>(<span class="dv">300</span>, <span class="cn">NA</span>),</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>                  <span class="at">x =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">20</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">20</span>), <span class="at">radius =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">12</span>))</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>seg2 <span class="ot">&lt;-</span> <span class="fu">segment_leaf</span>(img, <span class="at">mode =</span> <span class="st">&quot;manual&quot;</span>, <span class="at">corrections =</span> fix, <span class="at">segmentation =</span> seg)</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="fu">c</span>(<span class="at">before =</span> seg<span class="sc">$</span>metrics<span class="sc">$</span>injured_percent, <span class="at">after =</span> seg2<span class="sc">$</span>metrics<span class="sc">$</span>injured_percent)</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt;   before    after </span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt; 35.25114 35.25114</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>seg2<span class="sc">$</span>corrections</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt;        action  shape  x  y radius xmin xmax ymin ymax</span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co">#&gt; 1     healthy   rect NA NA     NA   40  140  220  300</span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co">#&gt; 2 remove_leaf circle 20 20     12   NA   NA   NA   NA</span></span></code></pre></div>
+<p>In the Shiny app the same corrections are made with a brush (click)
+or a rectangle, and the injury percentage updates immediately.</p>
+</div>
+<div id="scope" class="section level2">
+<h2>Scope</h2>
+<p>LeafInjuryR quantifies visual colour patterns. It does not diagnose
+pathogens, diseases, nutritional disorders or phytotoxicity.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

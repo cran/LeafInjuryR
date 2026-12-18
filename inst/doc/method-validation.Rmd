@@ -1,0 +1,99 @@
+---
+title: "Method Validation"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Method Validation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
+```
+
+## Software that works is not a validated method
+
+Passing unit tests shows computational correctness (the denominator is leaf
+pixels, masks are consistent, percentages add up). It does **not** show that
+injury percentages agree with expert assessment for a given species, camera
+and lighting. That requires **ground truth**: masks drawn manually.
+
+The example images shipped with the package have no reference masks and must
+not be used as ground truth.
+
+## Reference masks
+
+For each validation photograph draw, in GIMP, Krita, ImageJ/Fiji, CVAT or
+similar:
+
+* a **leaf mask** (white = leaf, black = everything else);
+* an **injury mask** (white = injured tissue).
+
+Use the size of the original photograph, save as PNG or TIFF, document the
+criteria used and, ideally, use more than one annotator.
+
+## Metrics
+
+| Metric | Formula |
+|---|---|
+| IoU (Jaccard) | TP / (TP + FP + FN) |
+| Dice (= F1 for masks) | 2TP / (2TP + FP + FN) |
+| Sensitivity | TP / (TP + FN) |
+| Specificity | TN / (TN + FP) |
+| Precision | TP / (TP + FP) |
+
+`validate_leaf()` evaluates separately (A) leaf x background and (B)
+healthy x injured inside the leaf, and reports the error of the injury
+percentage. Without references it reports quality indicators only.
+
+## Worked example (synthetic image with known truth)
+
+A small synthetic image is built with base R and 'EBImage': a green
+elliptical leaf on a light background, a brown circular necrotic spot and a
+yellow chlorotic band. Because it is drawn from known masks, these masks
+serve as exact references. Masks are logical matrices `[width, height]`.
+
+```{r}
+library(LeafInjuryR)
+width <- 120; height <- 90
+x <- matrix(seq_len(width), width, height)
+y <- matrix(seq_len(height), width, height, byrow = TRUE)
+cx <- width / 2; cy <- height / 2
+leaf_mask <- ((x - cx) / (width * 0.35))^2 + ((y - cy) / (height * 0.35))^2 <= 1
+necrotic <- leaf_mask & ((x - cx * 0.8)^2 + (y - cy)^2 <= 8^2)
+chlorotic <- leaf_mask & !necrotic & x > cx * 1.25 & x <= cx * 1.4
+injury_mask <- necrotic | chlorotic
+
+colors <- list(background = c(0.94, 0.94, 0.93), healthy = c(0.30, 0.60, 0.12),
+               necrotic = c(0.42, 0.25, 0.10), chlorotic = c(0.85, 0.72, 0.20))
+arr <- array(0, c(width, height, 3))
+for (ch in 1:3) {
+  layer <- matrix(colors$background[ch], width, height)
+  layer[leaf_mask] <- colors$healthy[ch]
+  layer[chlorotic] <- colors$chlorotic[ch]
+  layer[necrotic] <- colors$necrotic[ch]
+  arr[, , ch] <- layer
+}
+set.seed(1)  # vignette code runs in its own R process
+arr <- pmin(pmax(arr + rnorm(length(arr), 0, 0.01), 0), 1)
+img <- EBImage::Image(arr, colormode = EBImage::Color)
+
+res <- analyze_leaf(img)
+v <- validate_leaf(res, reference_leaf_mask = leaf_mask,
+                   reference_injury_mask = injury_mask)
+v
+plot(v)
+```
+
+Synthetic images only test the software.
+
+## Recommended protocol
+
+1. Collect a representative validation set (species, cultivars, injury from
+   0 to high, cameras, days).
+2. Tune thresholds (`params`) on a calibration subset; report performance on
+   an independent test subset.
+3. Report IoU/Dice for (A) and (B), sensitivity, specificity and the error
+   of injury percent (e.g. Bland-Altman), with number of images and
+   annotators.
+4. Freeze the configuration (`result$parameters$config`) and package version.
